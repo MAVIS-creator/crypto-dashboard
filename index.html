@@ -3,13 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crypto Dashboard</title>
+  <title>XedBoard</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
-<body class="bg-slate-950 text-white p-6">
-  <h1 class="text-3xl font-bold">Crypto Dashboard</h1>
-  <p class="mt-2 text-slate-400">Live crypto prices and your watchlist</p>
-  <div id="coins" class="mt-6">Loading prices...</div>
+<body class="bg-slate-950 text-white">
+  <header class="max-w-4xl mx-auto p-6">
+    <h1 class="text-3xl font-bold">XedBoard</h1>
+    <p class="mt-2 text-slate-400">Live crypto prices and your watchlist</p>
+    <input id="search" type="search" placeholder="Search coins" aria-label="Search coins"
+      class="mt-4 w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-2">
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 pb-10">
+    <p class="mb-3 text-sm text-amber-300">Sample data, not real prices.</p>
+
+    <!-- Table: wider screens -->
+    <table class="hidden sm:table w-full">
+      <thead class="text-slate-400 text-sm">
+        <tr>
+          <th class="text-left py-2">Coin</th>
+          <th class="text-right">Price</th>
+          <th class="text-right">24h</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <!-- Cards: phones -->
+    <div id="cards" class="grid gap-3 sm:hidden"></div>
+  </main>
+
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
