@@ -86,6 +86,22 @@
     /* Keyboard highlight goes on the Overview pill */
     .open:focus-visible { outline: none; }
     .open:focus-visible .overview { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+    /* Floating header */
+    header { position: sticky; top: 1rem; z-index: 40; background-color: color-mix(in srgb, var(--color-panel) 40%, transparent); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); }
+    /* Blur content passing above the floating header */
+    body::before {
+      content: ""; position: fixed; inset: 0 0 auto; height: 3rem; z-index: 35; pointer-events: none;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      mask-image: linear-gradient(black 60%, transparent); -webkit-mask-image: linear-gradient(black 60%, transparent);
+    }
+    @media (max-width: 639px) {
+      body::before { height: 2rem; }
+      header { padding: .75rem 1rem; }
+      header p { display: none; }
+    }
+    @media (min-width: 640px) {
+      header { top: 2rem; }
+    }
     #knob { transition: transform .25s; }
     [aria-checked="true"] #knob { transform: translateX(44px); }
     select, input, button[aria-pressed], #theme { border-radius: 999px; }

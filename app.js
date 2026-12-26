@@ -4,6 +4,18 @@ const list = $("#list"), statusText = $("#status"), emptyText = $("#empty");
 const searchInput = $("#search"), currencySelect = $("#currency");
 const allButton = $("#all"), watchButton = $("#watch");
 const API = "https://api.coingecko.com/api/v3";
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+// Live site: ask our Python function. Live Server: call CoinGecko directly.
+function apiUrl(path, params) {
+  const query = new URLSearchParams(params);
+  if (!isLocal) {
+    query.set("path", path);
+    return `/api/coins?${query}`;
+  }
+  if (typeof API_KEY !== "undefined") query.set("x_cg_demo_api_key", API_KEY);
+  return `${API}/coins/${path}?${query}`;
+}
 
 let coins = [];
 let loading = true;
@@ -100,14 +112,13 @@ async function loadChart() {
   const request = ++chartRequest;
   const params = new URLSearchParams({ vs_currency: currencySelect.value, days });
   const key = `${openId}?${params}`;
-  if (typeof API_KEY !== "undefined") params.set("x_cg_demo_api_key", API_KEY);
   series?.setData([]);
   note.textContent = "Loading chart...";
 
   try {
     let saved = chartCache.get(key);
     if (!saved || Date.now() - saved.time > 300000) {
-      const response = await fetch(`${API}/coins/${openId}/ohlc?${params}`);
+      const response = await fetch(apiUrl(`${openId}/ohlc`, params));
       if (!response.ok) throw new Error();
       saved = { time: Date.now(), data: await response.json() };
       chartCache.set(key, saved);
@@ -270,10 +281,9 @@ async function loadCoins() {
   if (Date.now() < pauseUntil) return; // cooling down after an error
   const currency = currencySelect.value;
   const params = new URLSearchParams({ vs_currency: currency, per_page: 100, price_change_percentage: "7d" });
-  if (typeof API_KEY !== "undefined") params.set("x_cg_demo_api_key", API_KEY);
 
   try {
-    const response = await fetch(`${API}/coins/markets?${params}`);
+    const response = await fetch(apiUrl("markets", params));
     if (response.status === 429) throw new Error("Too many requests (rate limit).");
     if (!response.ok) throw new Error(`Request failed (${response.status}).`);
     const data = await response.json();
