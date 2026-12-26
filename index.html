@@ -4,42 +4,161 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>XedBoard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text x='4' y='26' font-size='30' fill='%23d4a64a'>X</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #07090f;
+      --color-panel: #0e1220;
+      --color-line: #22283a;
+      --color-gold: #d4a64a;
+      --color-muted: #8a91a6;
+      --color-fg: #ffffff;
+      --font-sans: Manrope, system-ui, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 10%, rgb(48 76 160 / .45), transparent 40%),
+        radial-gradient(circle at 90% 30%, rgb(212 166 74 / .25), transparent 35%),
+        radial-gradient(circle at 40% 90%, rgb(70 50 140 / .35), transparent 45%),
+        var(--color-ink);
+      background-attachment: fixed;
+    }
+    html.light {
+      --color-ink: #eef1f8;
+      --color-panel: #ffffff;
+      --color-line: #c9cfdd;
+      --color-gold: #855f10;
+      --color-muted: #4b536b;
+      --color-fg: #10142a;
+      --color-emerald-400: #047857;
+      --color-red-400: #b91c1c;
+    }
+    /* Liquid glass */
+    header, .bg-panel, .coin, select, input {
+      background-color: color-mix(in srgb, var(--color-panel) 55%, transparent);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgb(255 255 255 / .14);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 10px 30px rgb(0 0 0 / .2);
+      border-radius: 1.25rem;
+    }
+    html.light :is(header, .bg-panel, .coin, select, input) { border-color: rgb(255 255 255 / .9); }
+    header { padding: 1.25rem; }
+    /* One card per coin: its colour, with a large faded logo */
+    .coin { position: relative; overflow: hidden; isolation: isolate; padding: 0 1rem; margin-bottom: .75rem; }
+    .coin { background-image: linear-gradient(100deg, color-mix(in srgb, var(--tint) 35%, transparent), transparent 65%); }
+    .coin::after {
+      content: ""; position: absolute; z-index: -1; right: 18%; top: -45px; width: 170px; height: 170px;
+      background: var(--logo) center / contain no-repeat; opacity: .18; transform: rotate(-12deg);
+    }
+    /* Favourite button: text button by default (phones) */
+    .fav { order: 1; width: 100%; color: var(--color-gold); font-size: .875rem; }
+    .fav .word { display: block; border: 1px solid color-mix(in srgb, var(--color-gold) 50%, transparent); border-radius: 999px; padding: .35rem; }
+    .fav .icon, .fav .tip { display: none; }
+    .fav[aria-pressed="true"] .word { background: color-mix(in srgb, var(--color-gold) 20%, transparent); }
+    /* Mouse devices: star with a hover label */
+    @media (hover: hover) and (min-width: 640px) {
+      .fav { order: -1; width: auto; position: relative; font-size: 1.25rem; }
+      .fav .word { display: none; }
+      .fav .icon { display: block; transition: transform .2s; }
+      .fav .tip {
+        display: block; position: absolute; left: 100%; top: 50%; z-index: 10; white-space: nowrap;
+        background: var(--color-gold); color: var(--color-ink); font-size: .75rem; border-radius: 999px; padding: .25rem .75rem;
+        opacity: 0; pointer-events: none; transform: translate(0, -50%); transition: opacity .2s, transform .2s;
+      }
+      .fav:hover .icon, .fav:focus-visible .icon { transform: scale(1.35) rotate(15deg); }
+      .fav:hover .tip, .fav:focus-visible .tip { opacity: 1; transform: translate(.5rem, -50%); }
+    }
+    #sortMenu { position: relative; z-index: 30; }
+    #sortMenu summary, #sortMenu .menu {
+      background: color-mix(in srgb, var(--color-panel) 75%, transparent);
+      backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
+    }
+    #sortMenu summary { list-style: none; cursor: pointer; border-radius: 999px; padding: .5rem 1rem; }
+    #sortMenu summary::-webkit-details-marker { display: none; }
+    #sortMenu .menu { position: absolute; right: 0; top: calc(100% + .5rem); width: 12rem; padding: .4rem; border-radius: 1.25rem; box-shadow: 0 12px 30px rgb(0 0 0 / .35); }
+    #sortMenu .menu button { display: block; width: 100%; text-align: left; padding: .5rem .75rem; border-radius: .9rem; }
+    #sortMenu .menu button:hover, #sortMenu .menu button:focus-visible { background: color-mix(in srgb, var(--color-gold) 25%, transparent); }
+    /* Keyboard highlight goes on the Overview pill */
+    .open:focus-visible { outline: none; }
+    .open:focus-visible .overview { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+    #knob { transition: transform .25s; }
+    [aria-checked="true"] #knob { transform: translateX(44px); }
+    select, input, button[aria-pressed], #theme { border-radius: 999px; }
+    option { background: var(--color-panel); }
+  </style>
 </head>
-<body class="bg-slate-950 text-white">
-  <header class="max-w-4xl mx-auto p-6">
-    <h1 class="text-3xl font-bold">XedBoard</h1>
-    <p class="mt-2 text-slate-400">Live crypto prices and your watchlist</p>
-    <input id="search" type="search" placeholder="Search coins" aria-label="Search coins"
-      class="mt-4 w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-2">
-    <label class="mt-3 block text-sm text-slate-400">Currency
-      <select id="currency" class="ml-2 rounded-lg bg-slate-900 border border-slate-700 px-3 py-1 text-white">
+<body class="bg-ink text-fg font-sans tabular-nums">
+  <div class="mx-auto max-w-5xl p-4 sm:p-8">
+    <header class="flex flex-wrap items-center justify-between gap-3 ">
+      <div>
+        <h1 class="text-2xl font-bold">Xed<span class="text-gold">Board</span></h1>
+        <p class="text-sm text-muted">Read the market’s mood and track the coins that matter to you.</p>
+      </div>
+      <div class="flex gap-2">
+      <button id="theme" type="button" role="switch" aria-label="Light theme" aria-checked="false">
+        <svg viewBox="0 0 80 36" width="80" height="36" aria-hidden="true">
+          <rect width="80" height="36" rx="18" fill="#7fa3ad"/>
+          <g stroke="#2f3d42" stroke-width="3" fill="none">
+            <circle cx="18" cy="18" r="5"/>
+            <path d="M18 6v4M18 26v4M6 18h4M26 18h4M10 10l2.5 2.5M23.500 23.500L26 26M10 26l2.500-2.500M23.500 12.500L26 10"/>
+          </g>
+          <path d="M66 8a11 11 0 1 0 8 17a9 9 0 0 1-8-17z" fill="#2f3d42"/>
+          <circle id="knob" cx="18" cy="18" r="13" fill="#050505"/>
+        </svg>
+      </button>
+      <select id="currency" aria-label="Currency" class="rounded-md border border-line bg-panel px-3 py-2">
         <option value="usd">USD</option>
         <option value="ngn">NGN</option>
       </select>
-    </label>
-  </header>
+      </div>
+    </header>
 
-  <main class="max-w-4xl mx-auto px-6 pb-10">
-    <p id="status" role="status" class="mb-3 text-sm text-slate-400">Loading prices...</p>
+    <section class="mt-5 grid gap-3 grid-cols-1 sm:grid-cols-4">
+      <div class="rounded-md border border-gold/40 bg-panel p-4">
+        <p class="text-sm text-muted">Market Fear &amp; Greed</p>
+        <p class="text-3xl font-bold text-gold" id="fngValue">--</p>
+        <p class="text-sm" id="fngLabel">Loading...</p>
+        <div class="mt-2 h-1 bg-line"><div id="fngBar" class="h-1 bg-gold" style="width:0"></div></div>
+        <a class="mt-2 block text-xs text-muted underline" href="https://alternative.me/crypto/fear-and-greed-index/">Source: Alternative.me</a>
+      </div>
+      <div id="highlights" class="flex min-w-0 snap-x gap-3 overflow-x-auto sm:col-span-3 sm:grid sm:grid-cols-3"></div>
+    </section>
 
-    <!-- Table: wider screens -->
-    <table class="hidden sm:table w-full">
-      <thead class="text-slate-400 text-sm">
-        <tr>
-          <th class="text-left py-2">Coin</th>
-          <th class="text-right">Price</th>
-          <th class="text-right">24h</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div class="mt-6 flex flex-wrap gap-2">
+      <button id="all" type="button" aria-pressed="true" class="rounded-md px-4 py-2 text-muted aria-pressed:bg-gold aria-pressed:text-ink">All</button>
+      <button id="watch" type="button" aria-pressed="false" class="rounded-md px-4 py-2 text-muted aria-pressed:bg-gold aria-pressed:text-ink">Watchlist</button>
+      <input id="sort" type="hidden" value="cap">
+      <details id="sortMenu" class="ml-auto">
+        <summary><span id="sortLabel">Market cap</span> ▾</summary>
+        <div class="menu">
+          <button type="button" data-sort="cap">Market cap</button>
+          <button type="button" data-sort="price">Highest price</button>
+          <button type="button" data-sort="gain">Biggest gain</button>
+          <button type="button" data-sort="loss">Biggest loss</button>
+        </div>
+      </details>
+      <input id="search" type="search" placeholder="Search coins" aria-label="Search coins" class="w-full rounded-md border border-line bg-panel px-4 py-2 sm:w-64">
+    </div>
 
-    <!-- Cards: phones -->
-    <div id="cards" class="grid gap-3 sm:hidden"></div>
-    <p class="mt-6 text-xs text-slate-500">Data provided by <a class="underline" href="https://www.coingecko.com">CoinGecko</a></p>
-  </main>
+    <details class="mt-3 text-sm text-muted">
+      <summary class="cursor-pointer text-gold">How is the mood score calculated?</summary>
+      <p class="mt-1">It's XedBoard's own 0–100 estimate: 40% from the 24h price change, 30% from the 7-day change and 30% from where the price sits in today's range. It isn't the official Fear &amp; Greed Index or financial advice.</p>
+    </details>
+    <p id="status" role="status" class="mt-4 text-sm text-muted">Loading prices...</p>
+    <p id="empty" class="hidden py-8 text-center text-muted"></p>
+    <div id="list" class="mt-2"></div>
 
+    <footer class="mt-8 text-xs text-muted">
+      Prices by <a class="underline" href="https://www.coingecko.com">CoinGecko</a>. Charts by <a class="underline" href="https://www.tradingview.com">TradingView</a>.
+      Mood score is XedBoard's own estimate, not financial advice.
+    </footer>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
